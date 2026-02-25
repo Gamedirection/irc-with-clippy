@@ -46,3 +46,10 @@
    - `docker compose ps` to check status.
    - `docker compose logs clippy-bot` for bot messages.
    - `docker compose down` to stop and remove containers (volumes persist).
+
+7. **Register an IRC account**
+
+   - With `m_account`/`m_password_hash` already loaded, you can register a persistent nick without NickServ.
+   - In any client connected to `irc-server:6667`, run `/nick <yourname>` followed by `/account register <password>`.
+   - Next time, log in with `/nick <yourname>` and `/account login <password>`; clients that support SASL (PLAIN) can configure that too.
+   - To pre-create accounts in the config, generate a hash (`docker compose exec irc-server mkpasswd -m sha256 <password>`) and add an `<account>` block in InspIRCd’s config (see InspIRCd docs).

@@ -15,3 +15,9 @@ This repository packages the Docker stack you just configured: an InspIRCd serve
 - Persistent config via volumes (`thelounge-config`, `ollama_data`).
 
 Refer to `INSTALL.md` for complete setup and `CHANGELOG.md` for the initial release note.
+
+## Account login
+- InspIRCd already loads the `m_account` and `m_password_hash` modules, so you can register a nick and supply a password without adding NickServ.
+- From any IRC client: `/nick <nick>` then `/account register <password>` (server will store the hash).
+- You can log back in with `/nick <nick>` then `/account login <password>` or set your client to use SASL with `PLAIN`/`EXTERNAL`.
+  The `m_password_hash` module accepts `sha256`; run `docker compose exec irc-server mkpasswd -m sha256 <password>` to generate the hash if you need to pre-populate accounts.
