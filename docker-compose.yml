@@ -1,0 +1,70 @@
+services:
+  irc-server:
+    image: inspircd/inspircd-docker:latest
+    container_name: irc-server
+    restart: unless-stopped
+    ports:
+      - "6667:6667"  # plaintext IRC
+      - "6697:6697"  # TLS (self-signed by default)
+    environment:
+      INSP_NET_NAME: LocalLAN
+      INSP_ADMIN_NAME: "Local Admin"
+      INSP_ADMIN_DESC: "Dockerized InspIRCd"
+      INSP_ADMIN_EMAIL: admin@localnet.test
+      INSP_ENABLE_DNSBL: "no"
+      INSP_OPER_NAME: "Alex"
+      INSP_OPER_PASSWORD_HASH: "$$5$$45blFcxF71sBHcYh$$JogrH/s1P/ab4CXvEU9ENTCPngiKTVag60ptX19Pdz2"
+      INSP_OPER_HASH: sha256
+      INSP_OPER_SSLONLY: "no"
+
+  thelounge:
+    image: lscr.io/linuxserver/thelounge:latest
+    container_name: thelounge-web-client
+    restart: unless-stopped
+    depends_on:
+      - irc-server
+    ports:
+      - "3001:9000"  # expose container port 9000 on the next available host port (3001)
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=UTC
+    volumes:
+      - thelounge-config:/config
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    restart: unless-stopped
+    ports:
+      - "11435:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+
+  clippy-bot:
+    build:
+      context: ./bot
+    container_name: clippy-bot
+    restart: unless-stopped
+    depends_on:
+      - irc-server
+      - ollama
+    environment:
+      IRC_SERVER: irc-server
+      IRC_PORT: "6667"
+      BOT_NICK: Clippy
+      BOT_CHANNEL: "#bot"
+      OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama2:7b}
+      OLLAMA_CONTEXT_ITEMS: ${OLLAMA_CONTEXT_ITEMS:-6}
+      OLLAMA_TEMPERATURE: ${OLLAMA_TEMPERATURE:-0.2}
+      OLLAMA_MAX_TOKENS: ${OLLAMA_MAX_TOKENS:-512}
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "3"
+
+volumes:
+  thelounge-config:
+  ollama_data:
